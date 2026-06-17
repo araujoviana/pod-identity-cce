@@ -1,0 +1,19 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: pod-identity-test
+  namespace: test-pod-identity
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      serviceAccountName: sa-pod-identity-test
+      containers:
+      - name: tester
+        image: swr.la-south-2.myhuaweicloud.com/pod-identity/pod-identity-tester:latest
+        env:
+        - name: TEST_MODE
+          value: "all"
+        - name: HW_REGION
+          value: "la-south-2"
+      restartPolicy: Never
