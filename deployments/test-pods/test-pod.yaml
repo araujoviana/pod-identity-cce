@@ -8,6 +8,15 @@ spec:
   template:
     spec:
       serviceAccountName: sa-pod-identity-test
+      imagePullSecrets:
+      - name: default-secret
+      tolerations:
+      - key: "node.kubernetes.io/network-unavailable"
+        operator: "Exists"
+        effect: "NoSchedule"
+      - key: "node.kubernetes.io/route-unreachable"
+        operator: "Exists"
+        effect: "NoSchedule"
       containers:
       - name: tester
         image: swr.la-south-2.myhuaweicloud.com/pod-identity/pod-identity-tester:latest

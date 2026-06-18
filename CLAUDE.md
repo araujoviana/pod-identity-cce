@@ -20,10 +20,27 @@ Testing Huawei Cloud CCE Pod-Identity feature. Go-based test pods verify injecti
 - **`Dockerfile`** — Multi-stage Go 1.25 build. Final image is ~19MB (Alpine-based).
 - **`scripts/`** — setup-associations, deploy, run-tests, cleanup.
 
-### Verified on CCE
-- Cluster: v1.34.3-r0-34.0.18.7 in la-south-2 (Santiago)
+## Verified on CCE
+- CCE Turbo v1.34 in la-south-2 (Santiago) — injection, credential, rotation all confirmed working.
 - Pod identity injection confirmed: CCE auto-injects `HC_CONTAINER_CREDENTIALS_FULL_URI` and `HC_CONTAINER_AUTHORIZATION_TOKEN_FILE` env vars + `cce-pod-identity-token` projected volume when namespace has `pod-identity.cce.io/injection: "on"` label.
-- Docker image pushed to `swr.la-south-2.myhuaweicloud.com/pod-identity/pod-identity-tester:latest`
+- Docker image in SWR: `swr.la-south-2.myhuaweicloud.com/pod-identity/pod-identity-tester:latest` (~19MB)
+
+## Known CCE Turbo Quirk: `route-unreachable` Taint
+CCE Turbo clusters running Yangtse CNI may leave a persistent `node.kubernetes.io/route-unreachable:NoSchedule` taint on all nodes even after networking is fully operational (`NetworkUnavailable: False`, `YangtseIsUp`). This is a CCE lifecycle artifact — the taint is set on node join and not always removed automatically.
+
+**Fix**: Add this toleration to any user workload (already included in `test-pod.yaml`):
+```yaml
+tolerations:
+- key: "node.kubernetes.io/route-unreachable"
+  operator: "Exists"
+  effect: "NoSchedule"
+```
+
+To patch existing system deployments that don't have it:
+```bash
+kubectl patch deployment <name> -n kube-system --type='json' \
+  -p='[{"op":"add","path":"/spec/template/spec/tolerations/-","value":{"key":"node.kubernetes.io/route-unreachable","operator":"Exists","effect":"NoSchedule"}}]'
+```
 
 ## Pod-Identity Architecture
 1. IAM Agency (type=CloudService, target=op_svc_cce) → bound to ServiceAccount via Pod-Identity Association
@@ -61,6 +78,14 @@ export HW_PROJECT_ID=<your-project-id>
 export HW_AUTH_TOKEN=<your-iam-token>
 ./scripts/setup-associations.sh
 ```
+
+## Image Pull Secret
+CCE namespaces auto-create a `default-secret` of type `kubernetes.io/dockerconfigjson` for SWR access. The pod spec must reference it:
+```yaml
+imagePullSecrets:
+- name: default-secret
+```
+Without this, cluster nodes pull anonymously and get `401 Unauthorized` from SWR.
 
 ## Commands
 - `make build` - Build the tester binary

@@ -55,6 +55,27 @@ Test suite for [Huawei Cloud CCE Pod-Identity](https://support.huaweicloud.com/e
 - kubectl configured for your CCE cluster
 - IAM agency created in Huawei Cloud console
 
+### 0. Connect to Your CCE Cluster
+
+**Via Huawei Cloud Console:**
+1. Open [CCE Console](https://console.huaweicloud.com/cce) → select your cluster
+2. Click **"Connect"** (top-right) → download the kubeconfig file
+3. Place it at `~/.kube/config` (or merge with an existing config)
+
+**Via hcloud CLI:**
+```bash
+# Install hcloud CLI: https://support.huaweicloud.com/en-us/usermanual-hcli/hcli_01_015.html
+hcloud CCE ShowClusterCert --cluster_id=<cluster-id> --project_id=<project-id> \
+  | jq -r '.certificate' > ~/.kube/config
+```
+
+**Verify connection:**
+```bash
+kubectl get nodes
+```
+
+> **CCE Turbo note:** nodes may have a persistent `node.kubernetes.io/route-unreachable:NoSchedule` taint even when networking is healthy. This is a Yangtse CNI lifecycle artifact. All test pod specs in this repo already include the required toleration.
+
 ### 1. Build
 
 ```bash
