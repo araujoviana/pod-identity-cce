@@ -1,7 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-CLUSTER_ID="${CCE_CLUSTER_ID:?Set CCE_CLUSTER_ID env var}"
+# Load .env from repo root if present
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ENV_FILE="${SCRIPT_DIR}/../.env"
+if [[ -f "${ENV_FILE}" ]]; then
+  set -a; source "${ENV_FILE}"; set +a
+fi
+
+CLUSTER_ID="${CCE_CLUSTER_ID:?Set CCE_CLUSTER_ID in .env or env var}"
 PROJECT_ID="${HW_PROJECT_ID:?Set HW_PROJECT_ID env var}"
 REGION="${HW_REGION:-la-south-2}"
 
@@ -12,17 +19,17 @@ echo "Region:  ${REGION}"
 echo ""
 
 create_association() {
-    local agency=$1
-    local sa=$2
-    local ns="test-pod-identity"
+  local agency=$1
+  local sa=$2
+  local ns="test-pod-identity"
 
-    echo "Creating association: agency=${agency}, sa=${sa}, namespace=${ns}"
+  echo "Creating association: agency=${agency}, sa=${sa}, namespace=${ns}"
 
-    curl -s -X POST \
-        "https://cce.${REGION}.myhuaweicloud.com/api/v3/projects/${PROJECT_ID}/clusters/${CLUSTER_ID}/pod-identity-associations" \
-        -H "Content-Type: application/json" \
-        -H "X-Auth-Token: ${HW_AUTH_TOKEN:?Set HW_AUTH_TOKEN}" \
-        -d "{
+  curl -s -X POST \
+    "https://cce.${REGION}.myhuaweicloud.com/api/v3/projects/${PROJECT_ID}/clusters/${CLUSTER_ID}/pod-identity-associations" \
+    -H "Content-Type: application/json" \
+    -H "X-Auth-Token: ${HW_AUTH_TOKEN:?Set HW_AUTH_TOKEN}" \
+    -d "{
             \"kind\": \"PodIdentityAssociation\",
             \"apiVersion\": \"v1\",
             \"metadata\": {
@@ -35,9 +42,9 @@ create_association() {
             }
         }"
 
-    echo ""
-    echo "Waiting 15s for association to take effect..."
-    sleep 15
+  echo ""
+  echo "Waiting 15s for association to take effect..."
+  sleep 15
 }
 
 create_association "cce-pod-identity-test" "sa-pod-identity-test"

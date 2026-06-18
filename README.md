@@ -102,11 +102,20 @@ In Huawei Cloud console, create an IAM agency:
 
 ### 4. Create Pod-Identity Association
 
+Fill in `.env` (never committed — already in `.gitignore`):
+
 ```bash
-export CCE_CLUSTER_ID=<your-cluster-id>
-export HW_PROJECT_ID=<your-project-id>
-export HW_AUTH_TOKEN=<your-iam-token>
-./scripts/setup-associations.sh
+# .env
+HW_IAM_USERNAME=your-username
+HW_IAM_PASSWORD=your-password
+HW_IAM_DOMAIN=your-account-name   # same as username for main accounts
+```
+
+Then fetch a token and run the association script:
+
+```bash
+bash scripts/get-token.sh          # fetches token, writes HW_AUTH_TOKEN into .env
+bash scripts/setup-associations.sh # creates SA → agency bindings in CCE
 ```
 
 ### 5. Deploy & Test
