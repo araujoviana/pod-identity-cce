@@ -25,22 +25,12 @@ create_association() {
 
   echo "Creating association: agency=${agency}, sa=${sa}, namespace=${ns}"
 
+  # CCE API uses flat JSON (not Kubernetes metadata/spec structure)
   curl -s -X POST \
     "https://cce.${REGION}.myhuaweicloud.com/api/v3/projects/${PROJECT_ID}/clusters/${CLUSTER_ID}/pod-identity-associations" \
     -H "Content-Type: application/json" \
     -H "X-Auth-Token: ${HW_AUTH_TOKEN:?Set HW_AUTH_TOKEN}" \
-    -d "{
-            \"kind\": \"PodIdentityAssociation\",
-            \"apiVersion\": \"v1\",
-            \"metadata\": {
-                \"name\": \"${sa}-assoc\"
-            },
-            \"spec\": {
-                \"agencyName\": \"${agency}\",
-                \"serviceAccountName\": \"${sa}\",
-                \"namespace\": \"${ns}\"
-            }
-        }"
+    -d "{\"namespace\":\"${ns}\",\"serviceAccount\":\"${sa}\",\"agencyName\":\"${agency}\"}"
 
   echo ""
   echo "Waiting 15s for association to take effect..."
