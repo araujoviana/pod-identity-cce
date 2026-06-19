@@ -17,8 +17,10 @@ func TestPodIdentityE2E(t *testing.T) {
 	}
 
 	t.Run("injection_env_vars", func(t *testing.T) {
-		result := injection.Validate()
-		assert.Equal(t, "PASS", string(result.Status), result.Message)
+		info, err := injection.GetInfo()
+		require.NoError(t, err, "CCE should have injected pod-identity env vars into this pod")
+		assert.NotEmpty(t, info.CredentialsURI)
+		assert.NotEmpty(t, info.AuthorizationToken)
 	})
 
 	t.Run("credential_acquisition", func(t *testing.T) {

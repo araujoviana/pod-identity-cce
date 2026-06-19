@@ -1,10 +1,19 @@
+// Pod Identity Tester — validates that CCE's pod-identity feature is working
+// end-to-end inside a running pod.
+//
+// Controlled by the TEST_MODE environment variable:
+//
+//	injection  — verify CCE injected the required env vars into this pod
+//	credential — verify injection + credential acquisition + provider chain
+//	all        — run everything (default)
+//
+// Exits with code 1 if any test fails, so a Kubernetes Job marks itself Failed.
+// Individual test logic lives in tests.go; credential/injection logic in internal/.
 package main
 
 import (
 	"os"
 
-	"github.com/pod-identity-cce/internal/credential"
-	"github.com/pod-identity-cce/internal/injection"
 	"github.com/pod-identity-cce/pkg/tester"
 )
 
@@ -21,8 +30,6 @@ func main() {
 	}
 	if mode == "all" || mode == "credential" {
 		runner.Add("credential", testCredential)
-	}
-	if mode == "all" || mode == "credential" {
 		runner.Add("provider-chain", testProviderChain)
 	}
 
@@ -32,16 +39,4 @@ func main() {
 	if results.HasFailures() {
 		os.Exit(1)
 	}
-}
-
-func testInjection() tester.Result {
-	return injection.Validate()
-}
-
-func testCredential() tester.Result {
-	return credential.Validate()
-}
-
-func testProviderChain() tester.Result {
-	return credential.ValidateProviderChain()
 }
