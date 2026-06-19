@@ -30,7 +30,7 @@ func main() {
 	}
 	if mode == "all" || mode == "credential" {
 		runner.Add("credential", testCredential)
-		runner.Add("provider-chain", testProviderChain)
+		runner.Add("ecs-api", testECSAccess)
 	}
 
 	results := runner.Run()

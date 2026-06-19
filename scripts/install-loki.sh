@@ -22,11 +22,14 @@ loki:
     replication_factor: 1
   storage:
     type: s3
+    bucketNames:
+      chunks: loki-pod-identity-test
+      ruler: loki-pod-identity-test
+      admin: loki-pod-identity-test
     s3:
-      # These will be ignored if using pod identity but are required for the chart
-      endpoint: obs.la-south-2.myhuaweicloud.com
-      region: la-south-2
-      bucketnames: loki-test-bucket
+      endpoint: obs.sa-brazil-1.myhuaweicloud.com
+      region: sa-brazil-1
+      s3ForcePathStyle: true
   schemaConfig:
     configs:
       - from: 2024-01-01
@@ -37,19 +40,43 @@ loki:
           prefix: loki_index_
           period: 24h
 
+deploymentMode: SingleBinary
+
 singleBinary:
   replicas: 1
+  persistence:
+    storageClass: csi-disk
+    size: 10Gi
+
+read:
+  replicas: 0
+write:
+  replicas: 0
+backend:
+  replicas: 0
 
 # Associate ServiceAccount
 serviceAccount:
   create: false
   name: "$SERVICE_ACCOUNT"
 
-deploymentMode: SingleBinary
-
 # Disable components not needed for basic pod identity testing
+gateway:
+  nginxConfig:
+    resolver: 10.247.3.10
+
+chunksCache:
+  enabled: false
+
+resultsCache:
+  enabled: false
+
 test:
   enabled: false
+
+lokiCanary:
+  enabled: false
+
 monitoring:
   selfMonitoring:
     enabled: false

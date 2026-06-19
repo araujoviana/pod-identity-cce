@@ -21,22 +21,81 @@ serviceAccount:
 # Minimal testing config
 ingester:
   replicas: 1
+  extraEnv:
+    - name: AWS_ACCESS_KEY_ID
+      valueFrom:
+        secretKeyRef:
+          name: obs-credentials
+          key: access_key
+    - name: AWS_SECRET_ACCESS_KEY
+      valueFrom:
+        secretKeyRef:
+          name: obs-credentials
+          key: secret_key
 querier:
   replicas: 1
+  extraEnv:
+    - name: AWS_ACCESS_KEY_ID
+      valueFrom:
+        secretKeyRef:
+          name: obs-credentials
+          key: access_key
+    - name: AWS_SECRET_ACCESS_KEY
+      valueFrom:
+        secretKeyRef:
+          name: obs-credentials
+          key: secret_key
 queryFrontend:
   replicas: 1
+  extraEnv:
+    - name: AWS_ACCESS_KEY_ID
+      valueFrom:
+        secretKeyRef:
+          name: obs-credentials
+          key: access_key
+    - name: AWS_SECRET_ACCESS_KEY
+      valueFrom:
+        secretKeyRef:
+          name: obs-credentials
+          key: secret_key
 distributor:
   replicas: 1
+  extraEnv:
+    - name: AWS_ACCESS_KEY_ID
+      valueFrom:
+        secretKeyRef:
+          name: obs-credentials
+          key: access_key
+    - name: AWS_SECRET_ACCESS_KEY
+      valueFrom:
+        secretKeyRef:
+          name: obs-credentials
+          key: secret_key
 compactor:
-  enabled: false
+  enabled: true
+  extraEnv:
+    - name: AWS_ACCESS_KEY_ID
+      valueFrom:
+        secretKeyRef:
+          name: obs-credentials
+          key: access_key
+    - name: AWS_SECRET_ACCESS_KEY
+      valueFrom:
+        secretKeyRef:
+          name: obs-credentials
+          key: secret_key
 
 storage:
   trace:
     backend: s3
     s3:
-      bucket: tempo-test
-      endpoint: obs.la-south-2.myhuaweicloud.com
-      region: la-south-2
+      bucket: tempo-pod-identity-test
+      endpoint: obs.sa-brazil-1.myhuaweicloud.com
+      region: sa-brazil-1
+      bucket_lookup_type: 1
+
+memcached:
+  host: "tempo-memcached.test-pod-identity.svc.cluster.local"
 EOF
 
 echo "Tempo installation initiated."

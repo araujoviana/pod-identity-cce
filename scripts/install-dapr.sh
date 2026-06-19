@@ -16,6 +16,7 @@ helm upgrade --install dapr dapr/dapr \
   --set global.tag=1.17.5 \
   --set dapr_operator.serviceAccountName="$SERVICE_ACCOUNT" \
   --set dapr_placement.serviceAccountName="$SERVICE_ACCOUNT" \
-  --set dapr_sentry.serviceAccountName="$SERVICE_ACCOUNT"
+  --set dapr_sentry.serviceAccountName="$SERVICE_ACCOUNT" \
+  --set dapr_scheduler.cluster.storageClassName=csi-disk
 
 echo "Dapr installation initiated."

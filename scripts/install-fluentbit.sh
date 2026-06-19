@@ -20,6 +20,14 @@ serviceAccount:
 
 # Minimal config for testing
 config:
+  filters: |
+    [FILTER]
+        Name                kubernetes
+        Match               kube.*
+        Kube_URL            https://10.247.0.1:443
+        Merge_Log           On
+        K8S-Logging.Parser  On
+
   outputs: |
     [OUTPUT]
         Name  stdout

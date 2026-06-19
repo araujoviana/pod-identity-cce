@@ -1,6 +1,3 @@
-// Package credential wraps the Huawei Cloud Go SDK's pod-identity credential
-// providers.
-//
 // Credential flow:
 //  1. SDK reads HC_CONTAINER_CREDENTIALS_FULL_URI (agent endpoint) and
 //     HC_CONTAINER_AUTHORIZATION_TOKEN_FILE (SA token path) from the environment

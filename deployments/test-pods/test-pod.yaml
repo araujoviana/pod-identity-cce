@@ -17,12 +17,33 @@ spec:
       - key: "node.kubernetes.io/route-unreachable"
         operator: "Exists"
         effect: "NoSchedule"
+      dnsPolicy: None
+      dnsConfig:
+        nameservers:
+        - 8.8.8.8
+        - 1.1.1.1
+        searches:
+        - test-pod-identity.svc.cluster.local
+        - svc.cluster.local
+        - cluster.local
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: In
+                values:
+                - 192.168.0.157
+                - 192.168.0.173
       containers:
       - name: tester
-        image: swr.la-south-2.myhuaweicloud.com/pod-identity/pod-identity-tester:latest
+        image: swr.sa-brazil-1.myhuaweicloud.com/pod-identity/pod-identity-tester:latest
         env:
         - name: TEST_MODE
           value: "all"
         - name: HW_REGION
-          value: "la-south-2"
+          value: "sa-brazil-1"
+        - name: HW_PROJECT_ID
+          value: "b165590813714147b94d4a473dfb93a8"
       restartPolicy: Never

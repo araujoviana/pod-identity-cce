@@ -11,8 +11,13 @@ package main
 
 import (
 	"fmt"
+	"os"
+	"strings"
 
 	"github.com/huaweicloud/huaweicloud-sdk-go-v3/core/auth"
+	ecs "github.com/huaweicloud/huaweicloud-sdk-go-v3/services/ecs/v2"
+	ecsModel "github.com/huaweicloud/huaweicloud-sdk-go-v3/services/ecs/v2/model"
+	ecsRegion "github.com/huaweicloud/huaweicloud-sdk-go-v3/services/ecs/v2/region"
 	"github.com/pod-identity-cce/internal/credential"
 	"github.com/pod-identity-cce/internal/injection"
 	"github.com/pod-identity-cce/pkg/tester"
@@ -56,6 +61,52 @@ func testCredential() tester.Result {
 	return tester.PassResult("credential", fmt.Sprintf(
 		"credentials obtained: AK=%s... (len=%d), SecurityToken present=%v",
 		akPreview, len(basic.AK), basic.SecurityToken != "",
+	))
+}
+
+// testECSAccess uses the pod identity credentials to call the ECS API and list
+// servers in the configured region. A successful response proves the temporary
+// credentials are valid and carry the IAM agency's ECS ReadOnlyAccess permissions.
+func testECSAccess() tester.Result {
+	cred, err := credential.GetCredentials()
+	if err != nil {
+		return tester.FailResult("ecs-api", fmt.Sprintf("failed to get credentials: %v", err))
+	}
+
+	if bc, ok := cred.(*auth.BasicCredentials); ok {
+		if bc.ProjectId == "" {
+			bc.ProjectId = os.Getenv("HW_PROJECT_ID")
+		}
+	}
+
+	hwRegion := os.Getenv("HW_REGION")
+	if hwRegion == "" {
+		hwRegion = "sa-brazil-1"
+	}
+
+	httpClient, buildErr := ecs.EcsClientBuilder().
+		WithRegion(ecsRegion.ValueOf(hwRegion)).
+		WithCredential(cred).
+		SafeBuild()
+	if buildErr != nil {
+		return tester.FailResult("ecs-api", fmt.Sprintf("ECS client build failed: %v", buildErr))
+	}
+	client := ecs.NewEcsClient(httpClient)
+
+	response, err := client.ListServersDetails(&ecsModel.ListServersDetailsRequest{})
+	if err != nil {
+		return tester.FailResult("ecs-api", fmt.Sprintf("ECS ListServers failed: %v", err))
+	}
+
+	servers := *response.Servers
+	names := make([]string, 0, len(servers))
+	for _, s := range servers {
+		names = append(names, s.Name)
+	}
+
+	return tester.PassResult("ecs-api", fmt.Sprintf(
+		"listed %d ECS server(s) in %s using pod identity credentials: [%s]",
+		len(servers), hwRegion, strings.Join(names, ", "),
 	))
 }
 
