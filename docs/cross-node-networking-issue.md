@@ -45,4 +45,4 @@ Services that appeared to work (like Loki) only did so because their pods were a
 - This is a cluster provisioning gap — the CNI credentials were never injected
 - Node health checks do NOT surface this: all nodes show `NetworkUnavailable: False` and `Ready: True`
 - `kube-proxy` is running and iptables rules are correct; the problem is purely at the VPC routing layer
-- After adding the routes, Tempo and Dapr can be reinstalled via `scripts/install-tempo.sh` and `scripts/install-dapr.sh`
+- After adding the routes, Tempo and Dapr can be reinstalled via `scripts/install/install-tempo.sh` and `scripts/install/install-dapr.sh`

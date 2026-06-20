@@ -1,38 +1,6 @@
 # Pod Identity CCE
 
-Test suite for [Huawei Cloud CCE Pod-Identity](https://support.huaweicloud.com/en-us/usermanual-cce/cce_01_0336.html) — a pod-level fine-grained IAM permission solution that directly associates IAM agencies with Kubernetes ServiceAccounts.
-
-## How It Works
-
-```
-┌─────────────┐    ┌──────────────┐    ┌───────────────────┐
-│  IAM Agency  │───▶│  SA Binding  │───▶│  Pod gets temp    │
-│  (delegation)│    │  (association)│    │  AK/SK/Token      │
-└─────────────┘    └──────────────┘    └───────────────────┘
-                                              │
-                    ┌─────────────────────────┘
-                    ▼
-         ┌─────────────────────┐
-         │  Namespace label:   │
-         │  pod-identity.cce.io│
-         │  /injection: "on"   │
-         └─────────────────────┘
-                    │
-                    ▼  CCE auto-injects at pod creation
-    ┌───────────────────────────────────────┐
-    │  HC_CONTAINER_CREDENTIALS_FULL_URI    │
-    │  HC_CONTAINER_AUTHORIZATION_TOKEN_FILE│
-    │  + cce-pod-identity-token volume      │
-    └───────────────────────────────────────┘
-                    │
-                    ▼  SDK reads env vars
-    ┌───────────────────────────────────────┐
-    │  PodIdentityCredentialProvider        │
-    │  → POST SA token to 169.254.170.23   │
-    │  → Receive temp AK/SK/SecurityToken  │
-    │  → Auto-cache & rotate (~2.5-3h)     │
-    └───────────────────────────────────────┘
-```
+Test suite for Huawei Cloud CCE Pod-Identity, providing pod-level IAM permissions by associating IAM agencies with Kubernetes ServiceAccounts.
 
 ## What Gets Tested
 
@@ -49,39 +17,18 @@ Test suite for [Huawei Cloud CCE Pod-Identity](https://support.huaweicloud.com/e
 
 ### Prerequisites
 
-- CCE cluster v1.28.15-r80+ (both standard and Turbo supported)
+- CCE cluster v1.28.15-r80+
 - Go 1.25+
 - Docker
-- kubectl configured for your CCE cluster
+- kubectl configured for CCE cluster
 - IAM agency created in Huawei Cloud console
-
-### 0. Connect to Your CCE Cluster
-
-**Via Huawei Cloud Console:**
-1. Open [CCE Console](https://console.huaweicloud.com/cce) → select your cluster
-2. Click **"Connect"** (top-right) → download the kubeconfig file
-3. Place it at `~/.kube/config` (or merge with an existing config)
-
-**Via hcloud CLI:**
-```bash
-# Install hcloud CLI: https://support.huaweicloud.com/en-us/usermanual-hcli/hcli_01_015.html
-hcloud CCE ShowClusterCert --cluster_id=<cluster-id> --project_id=<project-id> \
-  | jq -r '.certificate' > ~/.kube/config
-```
-
-**Verify connection:**
-```bash
-kubectl get nodes
-```
-
-> **CCE Turbo note:** nodes may have a persistent `node.kubernetes.io/route-unreachable:NoSchedule` taint even when networking is healthy. This is a Yangtse CNI lifecycle artifact. All test pod specs in this repo already include the required toleration.
 
 ### 1. Build
 
 ```bash
 make build
-make test          # unit tests (should all pass)
-make docker-build  # build ~19MB Alpine image
+make test
+make docker-build
 ```
 
 ### 2. Push to SWR
@@ -94,43 +41,35 @@ docker push swr.<region>.myhuaweicloud.com/<org>/pod-identity-tester:latest
 
 ### 3. Create IAM Agency
 
-In Huawei Cloud console, create an IAM agency:
-- **Name:** `cce-pod-identity-test`
-- **Type:** Cloud Service
-- **Target:** `op_svc_cce`
-- **Permissions:** as needed (e.g., OBS OperateAccess, ECS ReadOnlyAccess)
+Create an IAM agency in the console:
+- Name: `cce-pod-identity-test`
+- Type: Cloud Service
+- Target: `op_svc_cce`
+- Permissions: e.g., OBS OperateAccess, ECS ReadOnlyAccess
 
 ### 4. Create Pod-Identity Association
 
-Fill in `.env` (never committed — already in `.gitignore`):
+Fill in `.env`:
 
 ```bash
 # .env
 HW_IAM_USERNAME=your-username
 HW_IAM_PASSWORD=your-password
-HW_IAM_DOMAIN=your-account-name   # same as username for main accounts
+HW_IAM_DOMAIN=your-account-name
 ```
 
-Then fetch a token and run the association script:
+Fetch token and run association script:
 
 ```bash
-bash scripts/get-token.sh          # fetches token, writes HW_AUTH_TOKEN into .env
-bash scripts/setup-associations.sh # creates SA → agency bindings in CCE
+bash scripts/get-token.sh
+bash scripts/setup-associations.sh
 ```
 
-### 5. Deploy & Test
+### 5. Deploy and Test
 
 ```bash
-./scripts/deploy.sh       # deploy namespace, SAs, and test job
-./scripts/run-tests.sh    # wait for completion and show results
-```
-
-Or manually:
-
-```bash
-kubectl apply -f deployments/base/
-kubectl apply -f deployments/test-pods/
-kubectl logs job/pod-identity-test -n test-pod-identity
+./scripts/deploy.sh
+./scripts/run-tests.sh
 ```
 
 ### 6. Cleanup
@@ -157,14 +96,15 @@ pod-identity-cce/
 │   ├── base/                           # Namespace + ServiceAccounts
 │   └── test-pods/test-pod.yaml         # Test job manifest
 ├── scripts/                            # setup, deploy, run, cleanup
-├── Dockerfile                          # Multi-stage Go 1.25 → Alpine
+│   └── install/                        # Third-party component installers
+├── Dockerfile
 ├── Makefile
 └── go.mod
 ```
 
 ## Environment Variables
 
-### Auto-injected by CCE (don't set these yourself)
+### Auto-injected by CCE
 
 | Variable | Value |
 |----------|-------|
@@ -182,22 +122,7 @@ pod-identity-cce/
 
 ## CCE Cluster Requirements
 
-- **Version:** v1.28.15-r80, v1.29.15-r40, v1.30.14-r40, v1.31.14-r0, v1.32.9-r0, v1.33.7-r0, v1.34.2-r0 or later
-- **Type:** Both CCE standard and Turbo clusters supported
-- **Associations:** Max 200 per cluster; takes ~15s to take effect
-- **Credential validity:** ~2.5-3 hours (auto-rotated by SDK)
-
-## Services Targeted for Future API-Level Testing
-
-| Service | Version | Huawei Cloud API |
-|---------|---------|----------------|
-| Loki | v3.7.2 | OBS |
-| Dapr | v1.17.5 | DCS, DMS, OBS |
-| FluentBit | v5.0.7 | LTS, OBS |
-| KEDA | v2.19.0 | CES, DMS |
-| Grafana Tempo | v3.0.2 | OBS |
-| Grafana | v13.0.2 | LTS, CES, VPC |
-| Health Check | internal | ECS, ELB, VPC |
+CCE Pod Identity requires CCE v1.28.15-r80 or later. Both standard and Turbo clusters are supported. Refer to official documentation for a full list of compatible versions and constraints.
 
 ## Go SDK
 

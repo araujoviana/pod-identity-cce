@@ -1,14 +1,4 @@
-// Pod Identity Tester — validates that CCE's pod-identity feature is working
-// end-to-end inside a running pod.
-//
-// Controlled by the TEST_MODE environment variable:
-//
-//	injection  — verify CCE injected the required env vars into this pod
-//	credential — verify injection + credential acquisition + provider chain
-//	all        — run everything (default)
-//
-// Exits with code 1 if any test fails, so a Kubernetes Job marks itself Failed.
-// Individual test logic lives in tests.go; credential/injection logic in internal/.
+// Main entry point for the in-pod tester.
 package main
 
 import (

@@ -1,14 +1,5 @@
 package main
 
-// tests.go — validation functions for the pod-identity test suite.
-//
-// Each function is a self-contained check that calls into the functional
-// packages (internal/credential, internal/injection) and wraps the result
-// in a tester.Result for the runner to display.
-//
-// To add a new test: write a function with signature `func() tester.Result`
-// and register it in main.go with runner.Add("name", theFunction).
-
 import (
 	"fmt"
 	"os"
@@ -23,9 +14,7 @@ import (
 	"github.com/pod-identity-cce/pkg/tester"
 )
 
-// testInjection checks that CCE's admission webhook ran for this pod.
-// If this fails, either the namespace is missing the injection label or
-// the pod was created before the label was applied.
+// testInjection verifies CCE admission webhook injected required environment.
 func testInjection() tester.Result {
 	info, err := injection.GetInfo()
 	if err != nil {
@@ -37,9 +26,7 @@ func testInjection() tester.Result {
 	))
 }
 
-// testCredential checks that the SDK can exchange the SA token for real
-// temporary credentials. A non-empty AK proves the pod-identity agent
-// responded and the IAM agency association is valid for this ServiceAccount.
+// testCredential verifies the SDK can exchange the SA token for temporary AK/SK.
 func testCredential() tester.Result {
 	cred, err := credential.GetCredentials()
 	if err != nil {
@@ -64,9 +51,7 @@ func testCredential() tester.Result {
 	))
 }
 
-// testECSAccess uses the pod identity credentials to call the ECS API and list
-// servers in the configured region. A successful response proves the temporary
-// credentials are valid and carry the IAM agency's ECS ReadOnlyAccess permissions.
+// testECSAccess verifies temporary credentials can authorize ECS API calls.
 func testECSAccess() tester.Result {
 	cred, err := credential.GetCredentials()
 	if err != nil {
@@ -110,9 +95,7 @@ func testECSAccess() tester.Result {
 	))
 }
 
-// testProviderChain checks that the SDK's credential chain resolves to pod
-// identity when no higher-priority sources (env vars, credentials file) are
-// present. This mirrors how a real application would configure its SDK client.
+// testProviderChain verifies the SDK's full provider chain resolves to pod identity.
 func testProviderChain() tester.Result {
 	cred, err := credential.GetCredentialsFromChain()
 	if err != nil {
