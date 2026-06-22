@@ -1,7 +1,4 @@
-// Package tester is a minimal test runner for in-pod validation.
-// It collects named test functions, times each one, and prints a results table.
-// It is not a replacement for go test — it exists because these checks run
-// inside a Kubernetes Job where go test isn't available.
+// Package tester provides a minimal test runner for in-pod validation.
 package tester
 
 import (

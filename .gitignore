@@ -3,3 +3,5 @@ bin/
 *.test
 .pptx
 .env
+pod-identity-tester
+CLAUDE.md
